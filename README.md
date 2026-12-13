@@ -50,4 +50,4 @@ build   extract    what happened, for each team in each game
 - Rebuild the training stage.
 - Rebuild the prediction stage.
 - Compare calibrations to Vegas lines in validation.
-- Opponent adjustments. Use QLattice to engineer new QB rating feature
+- Opponent adjustments.
