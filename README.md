@@ -18,11 +18,6 @@ uv run nfl --help
 uv run nfl fetch                               # schedule, current season, and any missing seasons
 uv run nfl fetch --seasons 2019 2020           # or specific seasons, e.g. to pick up corrections
 uv run nfl build                               # offline, from local files
-
-# Run tests, static type checks, and lint:
-uv run pytest
-uv run mypy
-uv run ruff check
 ```
 
 ## FAQ
