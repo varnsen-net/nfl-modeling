@@ -39,7 +39,7 @@ def test_each_game_gets_its_object_teams_features() -> None:
     assert games.height == len(GAMES)
     week3 = games.row(by_predicate=pl.col("game_id") == "2024_03_A_B", named=True)
     assert week3["obj_team"] == "B"
-    assert (week3["nypa"], week3["opp_nypa"], week3["nypa_net"]) == (6.0, 7.0, -1.0)
+    assert (week3["nypp"], week3["opp_nypp"], week3["nypp_net"]) == (6.0, 7.0, -1.0)
     assert week3["rest_net"] == 7 - 10
 
 

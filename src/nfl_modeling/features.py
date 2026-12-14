@@ -28,14 +28,14 @@ def build_features(team_games: pl.DataFrame) -> pl.DataFrame:
     # out of everything after this.
     teams: pl.DataFrame = team_games.with_columns(
         pythag=pythag(season_to_date("points_for"), season_to_date("points_against")),
-        # Net yards per pass attempt. Sacks count in both.
-        nypa=season_to_date("net_pass_yards") / season_to_date("pass_attempts"),
+        # Net yards per offensive play, sacks and scrambles included.
+        nypp=season_to_date("net_yards_offense") / season_to_date("plays_on_offense"),
     ).drop(fact_columns(team_games))
 
     # How the two teams compare.
     features: pl.DataFrame = with_opponent(teams).with_columns(
         log5_pythag=log5(pl.col("pythag"), pl.col("opp_pythag")),
-        nypa_net=pl.col("nypa") - pl.col("opp_nypa"),
+        nypp_net=pl.col("nypp") - pl.col("opp_nypp"),
         rest_net=pl.col("rest_days") - pl.col("opp_rest_days"),
     )
 

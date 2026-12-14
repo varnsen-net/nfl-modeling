@@ -25,10 +25,10 @@ game_id,season,game_type,week,away_team,away_score,home_team,home_score,result,l
 """
 
 PLAYS = [
-    {"game_id": "2024_01_KC_BAL", "posteam": "BAL", "home_team": "BAL",
-     "away_team": "KC", "pass_attempt": 1.0, "yards_gained": 15.0},
-    {"game_id": "2024_01_KC_BAL", "posteam": "KC", "home_team": "BAL",
-     "away_team": "KC", "pass_attempt": 1.0, "yards_gained": 9.0},
+    {"game_id": "2024_01_KC_BAL", "posteam": "BAL", "home_team": "BAL", "away_team": "KC",
+     "play_type": "pass", "two_point_attempt": 0.0, "yards_gained": 15.0},
+    {"game_id": "2024_01_KC_BAL", "posteam": "KC", "home_team": "BAL", "away_team": "KC",
+     "play_type": "run", "two_point_attempt": 0.0, "yards_gained": 9.0},
 ]
 
 
@@ -49,8 +49,8 @@ def test_run_build_writes_one_row_per_game(tmp_path: Path) -> None:
     games: pl.DataFrame = Matchups(pl.read_parquet(paths.features)).games
     assert games["game_id"].to_list() == ["2024_01_KC_BAL", "2024_02_BAL_KC"]
     week2 = games.row(1, named=True)
-    # Week 2 sees week 1's results: KC 9 yards on 1 attempt, BAL 15 on 1.
-    assert (week2["obj_team"], week2["nypa_net"], week2["rest_net"]) == ("KC", 9.0 - 15.0, 3)
+    # Week 2 sees week 1's results: KC 9 yards on 1 play, BAL 15 on 1.
+    assert (week2["obj_team"], week2["nypp_net"], week2["rest_net"]) == ("KC", 9.0 - 15.0, 3)
     assert week2["obj_margin"] is None
     # Nothing left behind by the write.
     assert sorted(p.name for p in tmp_path.iterdir()) == ["features.parquet", "raw"]

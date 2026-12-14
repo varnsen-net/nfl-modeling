@@ -84,7 +84,7 @@ def test_extracted_tables_rejects_facts_for_unplayed_game() -> None:
     with pytest.raises(StageError, match="unplayed"):
         ExtractedTables(
             schedule=tables.schedule,
-            team_games=tables.team_games.with_columns(pl.col("pass_attempts").fill_null(30)),
+            team_games=tables.team_games.with_columns(pl.col("plays_on_offense").fill_null(60)),
         )
 
 
@@ -98,14 +98,14 @@ def matchup_games() -> pl.DataFrame:
         "adv_team": ["B", "A"],
         "obj_margin": [3, None],
         "home_field": [-1, -1],
-        "nypa_net": [None, 1.5],
+        "nypp_net": [None, 1.5],
     })
 
 
 def test_matchups_allow_null_features_and_outcomes() -> None:
     games: pl.DataFrame = Matchups(matchup_games()).games
 
-    assert feature_columns(games) == ["home_field", "nypa_net"]
+    assert feature_columns(games) == ["home_field", "nypp_net"]
 
 
 def test_matchups_reject_duplicate_games() -> None:

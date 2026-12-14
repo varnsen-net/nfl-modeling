@@ -52,8 +52,8 @@ def test_features_compare_each_team_with_its_opponent() -> None:
         pythag_a * (1 - pythag_b) / (pythag_a + pythag_b - 2 * pythag_a * pythag_b)
     )
     assert a["log5_pythag"] + b["log5_pythag"] == pytest.approx(1)
-    assert a["nypa_net"] == pytest.approx(350 / 50 - 360 / 60)
-    assert b["nypa_net"] == pytest.approx(360 / 60 - 350 / 50)
+    assert a["nypp_net"] == pytest.approx(350 / 50 - 360 / 60)
+    assert b["nypp_net"] == pytest.approx(360 / 60 - 350 / 50)
     assert (a["rest_net"], b["rest_net"]) == (10 - 7, 7 - 10)
 
 
@@ -62,7 +62,7 @@ def test_features_are_null_before_we_know_anything() -> None:
 
     week1: pl.DataFrame = features.filter(pl.col("game_id") == "2024_01_A_B")
 
-    assert week1.select("pythag", "nypa", "log5_pythag", "nypa_net").null_count().row(0) == (2,) * 4
+    assert week1.select("pythag", "nypp", "log5_pythag", "nypp_net").null_count().row(0) == (2,) * 4
     assert week1["rest_net"].null_count() == 0  # known before kickoff
 
 

@@ -38,8 +38,9 @@ def enrich_plays(plays: pl.LazyFrame) -> pl.LazyFrame:
     ``.pipe``. Rules that parse play descriptions need tests using real ones.
     """
     return plays.with_columns(
-        # nflverse's flag, which includes sacks, spikes, and two-point tries.
-        is_pass=pl.col("pass_attempt") == 1,
+        # Every scrimmage play, sacks and scrambles included. Kneels and spikes
+        # have their own play types, so they're left out, and so are two-point tries.
+        is_offense=pl.col("play_type").is_in(["pass", "run"]) & (pl.col("two_point_attempt") == 0),
     )
 
 
@@ -65,9 +66,9 @@ def team_game_stats(plays: pl.LazyFrame) -> pl.DataFrame:
         .filter(pl.any_horizontal(cs.starts_with("is_")))
         .group_by("game_id", team="posteam")
         .agg(
-            pass_attempts=count("is_pass"),
-            # Yards on nflverse pass plays are net of sack yardage.
-            net_pass_yards=yards_on("is_pass"),
+            plays_on_offense=count("is_offense"),
+            # yards_gained is net of sacks and leaves out penalty and return yards.
+            net_yards_offense=yards_on("is_offense"),
         )
         .collect()
     )
