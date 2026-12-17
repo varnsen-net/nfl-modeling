@@ -22,14 +22,14 @@ PYTHAG_EXPONENT = 2.77
 SHARED_COLUMNS = ("game_id", "season", "week", "team", "opponent", "home_field")
 
 
-def build_features(team_games: pl.DataFrame) -> pl.DataFrame:
+def build_features(team_games: pl.DataFrame, lookback: int) -> pl.DataFrame:
     """Build one row of features per team per game, as of kickoff."""
     # What we knew about each team. Dropping the facts keeps a game's own result
     # out of everything after this.
     teams: pl.DataFrame = team_games.with_columns(
-        pythag=pythag(season_to_date("points_for"), season_to_date("points_against")),
+        pythag=pythag(last_n_games("points_for", lookback), last_n_games("points_against", lookback)),
         # Net yards per offensive play, sacks and scrambles included.
-        nypp=season_to_date("net_yards_offense") / season_to_date("plays_on_offense"),
+        nypp=last_n_games("net_yards_offense", lookback) / last_n_games("plays_on_offense", lookback),
     ).drop(fact_columns(team_games))
 
     # How the two teams compare.
@@ -43,18 +43,18 @@ def build_features(team_games: pl.DataFrame) -> pl.DataFrame:
     return features
 
 
-def season_to_date(fact: str) -> pl.Expr:
-    """Sum of ``fact`` over the team's earlier games in the same season.
+def last_n_games(fact: str, lookback: int) -> pl.Expr:
+    """Sum of ``fact`` over the team's previous ``lookback`` played games, across seasons.
 
-    Null for a team's first game of the season. Unplayed games add nothing, so a
+    Null until a team has ``lookback`` games behind it. Unplayed games add nothing, so a
     game several weeks out gets the total as of the last played game.
     """
     return (
         pl.col(fact)
-        .cum_sum()
+        .rolling_sum(lookback)
         .forward_fill()
         .shift(1)
-        .over(["team", "season"], order_by="week")
+        .over("team", order_by=["season", "week"])
     )
 
 

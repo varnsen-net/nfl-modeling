@@ -36,7 +36,7 @@ def run_build(paths: PathsConfig, cfg: BuildConfig) -> None:
     """Build the feature table and write it to ``paths.features``."""
     logger.info("[build] Building seasons %d-%d", cfg.seasons[0], cfg.seasons[-1])
     tables: ExtractedTables = extract_all(paths, seasons=cfg.seasons)
-    features: pl.DataFrame = build_features(tables.team_games)
+    features: pl.DataFrame = build_features(tables.team_games, cfg.lookback)
     matchups: Matchups = build_matchups(tables.schedule, features)
     write_parquet(paths.features, matchups.games)
 

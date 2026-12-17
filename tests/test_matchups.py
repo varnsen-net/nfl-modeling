@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from game_tables import GAMES, make_tables
+from game_tables import GAMES, LOOKBACK, make_tables
 import polars as pl
 from polars.testing import assert_frame_equal
 
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 def test_object_team_alternates_and_orients_margin_and_home_field() -> None:
     tables: ExtractedTables = make_tables()
 
-    games: pl.DataFrame = build_matchups(tables.schedule, build_features(tables.team_games)).games
+    games: pl.DataFrame = build_matchups(tables.schedule, build_features(tables.team_games, LOOKBACK)).games
 
     assert games.select("game_id", "obj_team", "adv_team", "home_field", "obj_margin").rows() == [
         ("2023_17_A_B", "A", "B", -1, -30),
@@ -32,7 +32,7 @@ def test_object_team_alternates_and_orients_margin_and_home_field() -> None:
 
 def test_each_game_gets_its_object_teams_features() -> None:
     tables: ExtractedTables = make_tables()
-    features: pl.DataFrame = build_features(tables.team_games)
+    features: pl.DataFrame = build_features(tables.team_games, LOOKBACK)
 
     games: pl.DataFrame = build_matchups(tables.schedule, features).games
 
@@ -45,7 +45,7 @@ def test_each_game_gets_its_object_teams_features() -> None:
 
 def test_only_the_margin_knows_the_result() -> None:
     tables: ExtractedTables = make_tables()
-    features: pl.DataFrame = build_features(tables.team_games)
+    features: pl.DataFrame = build_features(tables.team_games, LOOKBACK)
     no_scores: pl.DataFrame = tables.schedule.with_columns(
         pl.lit(None, dtype=pl.Int64).alias(col) for col in ("home_score", "away_score")
     )

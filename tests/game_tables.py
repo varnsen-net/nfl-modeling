@@ -23,6 +23,8 @@ OFFENSE = {
     ("2024_02_B_A", "A"): (30, 150), ("2024_02_B_A", "B"): (20, 160),
 }
 REST_DAYS = {"A": 10, "B": 7}
+# Short enough that the 2023 game drops out of the window by 2024 week 3.
+LOOKBACK = 2
 SCHEDULE_SCHEMA = {
     "game_id": pl.String, "season": pl.Int64, "week": pl.Int64, "game_type": pl.String,
     "home_team": pl.String, "away_team": pl.String, "home_score": pl.Int64,

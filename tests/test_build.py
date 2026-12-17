@@ -43,7 +43,8 @@ def write_raw(tmp_path: Path, plays: list[dict[str, object]]) -> PathsConfig:
 def test_run_build_writes_one_row_per_game(tmp_path: Path) -> None:
     paths: PathsConfig = write_raw(tmp_path, PLAYS)
 
-    run_build(paths, BuildConfig(seasons=(2024,)))
+    # One played game, so a one-game window is the only one that sees anything.
+    run_build(paths, BuildConfig(seasons=(2024,), lookback=1))
 
     # What build writes still satisfies the contract when read back.
     games: pl.DataFrame = Matchups(pl.read_parquet(paths.features)).games

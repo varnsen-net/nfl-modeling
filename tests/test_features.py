@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from game_tables import GAMES, make_tables
+from game_tables import GAMES, LOOKBACK, make_tables
 import polars as pl
 from polars.testing import assert_frame_equal
 import pytest
@@ -12,33 +12,34 @@ from nfl_modeling.errors import StageError
 from nfl_modeling.features import (
     PYTHAG_EXPONENT,
     build_features,
+    last_n_games,
     log5,
     require_same_rows,
-    season_to_date,
 )
 
 
-def test_season_to_date_only_uses_earlier_games_in_the_same_season() -> None:
+def test_last_n_games_uses_the_previous_n_played_games_across_seasons() -> None:
     team_games: pl.DataFrame = make_tables().team_games
 
     team_a: pl.DataFrame = (
         team_games
-        .select("game_id", "team", points=season_to_date("points_for"))
+        .select("game_id", "team", allowed=last_n_games("points_against", LOOKBACK))
         .filter(pl.col("team") == "A")
         .sort("game_id")
     )
 
-    assert team_a.select("game_id", "points").rows() == [
-        ("2023_17_A_B", None),  # first game of 2023
-        ("2024_01_A_B", None),  # new season resets; 2023 doesn't leak in
-        ("2024_02_B_A", 20),    # week 1 only
-        ("2024_03_A_B", 34),    # weeks 1-2
-        ("2024_04_B_A", 34),    # week 3 unplayed: carry weeks 1-2 forward
+    # A allowed 30, 10, 7, then two unplayed games.
+    assert team_a.select("game_id", "allowed").rows() == [
+        ("2023_17_A_B", None),  # no games behind it
+        ("2024_01_A_B", None),  # only one game behind it
+        ("2024_02_B_A", 40),    # 2023 week 17 + 2024 week 1: carries across seasons
+        ("2024_03_A_B", 17),    # weeks 1-2: 2023 has dropped out of the window
+        ("2024_04_B_A", 17),    # week 3 unplayed: carry weeks 1-2 forward
     ]
 
 
 def test_features_compare_each_team_with_its_opponent() -> None:
-    features: pl.DataFrame = build_features(make_tables().team_games)
+    features: pl.DataFrame = build_features(make_tables().team_games, LOOKBACK)
 
     week3: pl.DataFrame = features.filter(pl.col("game_id") == "2024_03_A_B")
     a = week3.row(by_predicate=pl.col("team") == "A", named=True)
@@ -57,9 +58,10 @@ def test_features_compare_each_team_with_its_opponent() -> None:
     assert (a["rest_net"], b["rest_net"]) == (10 - 7, 7 - 10)
 
 
-def test_features_are_null_before_we_know_anything() -> None:
-    features: pl.DataFrame = build_features(make_tables().team_games)
+def test_features_are_null_until_a_full_window_of_games() -> None:
+    features: pl.DataFrame = build_features(make_tables().team_games, LOOKBACK)
 
+    # Each team has one game behind it, fewer than LOOKBACK.
     week1: pl.DataFrame = features.filter(pl.col("game_id") == "2024_01_A_B")
 
     assert week1.select("pythag", "nypp", "log5_pythag", "nypp_net").null_count().row(0) == (2,) * 4
@@ -85,8 +87,8 @@ def test_features_never_use_facts_from_the_same_week_or_later(
         for fact in fact_columns(team_games)
     )
 
-    before: pl.DataFrame = build_features(team_games).sort("game_id", "team")
-    after: pl.DataFrame = build_features(blanked).sort("game_id", "team")
+    before: pl.DataFrame = build_features(team_games, LOOKBACK).sort("game_id", "team")
+    after: pl.DataFrame = build_features(blanked, LOOKBACK).sort("game_id", "team")
 
     assert_frame_equal(before.filter(~later), after.filter(~later))
     # Guard against a vacuous pass: the blanked facts do matter to later games.
@@ -96,7 +98,7 @@ def test_features_never_use_facts_from_the_same_week_or_later(
 def test_features_keep_one_row_per_team_game_and_no_facts() -> None:
     team_games: pl.DataFrame = make_tables().team_games
 
-    features: pl.DataFrame = build_features(team_games)
+    features: pl.DataFrame = build_features(team_games, LOOKBACK)
 
     assert features.height == 2 * len(GAMES)
     facts: list[str] = fact_columns(team_games)

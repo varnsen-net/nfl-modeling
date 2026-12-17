@@ -18,6 +18,7 @@ external
 temp.py
 tmp.html
 /tmp
+/scratch
 *.parquet
 *.db
 .DS_Store

@@ -65,3 +65,4 @@ class FetchConfig:
 class BuildConfig:
     """Settings for the build stage."""
     seasons: tuple[int, ...] = SEASONS
+    lookback: int = 8
